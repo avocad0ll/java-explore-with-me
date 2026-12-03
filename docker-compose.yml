@@ -1,14 +1,67 @@
 services:
   stats-server:
+    build: ./stats/stats-server
     ports:
       - "9090:9090"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://stats-db:5432/stats
+      SPRING_DATASOURCE_USERNAME: ${STATS_DB_USER:-stats}
+      SPRING_DATASOURCE_PASSWORD: ${STATS_DB_PASSWORD:-stats}
+    depends_on:
+      stats-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "--show-error", "http://localhost:9090/actuator/health"]
+      interval: 2s
+      timeout: 3s
+      start_period: 10s
+      retries: 20
 
   stats-db:
     image: postgres:16.1
+    environment:
+      POSTGRES_DB: stats
+      POSTGRES_USER: ${STATS_DB_USER:-stats}
+      POSTGRES_PASSWORD: ${STATS_DB_PASSWORD:-stats}
+    volumes:
+      - stats-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
 
   ewm-service:
+    profiles: ["main"]
+    build: ./main-service
     ports:
       - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://ewm-db:5432/ewm
+      SPRING_DATASOURCE_USERNAME: ${EWM_DB_USER:-ewm}
+      SPRING_DATASOURCE_PASSWORD: ${EWM_DB_PASSWORD:-ewm}
+      STATS_SERVER_URL: http://stats-server:9090
+    depends_on:
+      stats-server:
+        condition: service_healthy
+      ewm-db:
+        condition: service_healthy
 
   ewm-db:
+    profiles: ["main"]
     image: postgres:16.1
+    environment:
+      POSTGRES_DB: ewm
+      POSTGRES_USER: ${EWM_DB_USER:-ewm}
+      POSTGRES_PASSWORD: ${EWM_DB_PASSWORD:-ewm}
+    volumes:
+      - ewm-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  stats-db-data:
+  ewm-db-data:
