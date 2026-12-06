@@ -32,7 +32,6 @@ services:
       retries: 20
 
   ewm-service:
-    profiles: ["main"]
     build: ./main-service
     ports:
       - "8080:8080"
@@ -46,9 +45,14 @@ services:
         condition: service_healthy
       ewm-db:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "--show-error", "http://localhost:8080/actuator/health"]
+      interval: 2s
+      timeout: 3s
+      start_period: 10s
+      retries: 20
 
   ewm-db:
-    profiles: ["main"]
     image: postgres:16.1
     environment:
       POSTGRES_DB: ewm
