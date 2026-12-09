@@ -27,6 +27,8 @@ import ru.practicum.ewm.main.event.EventDto.Sort;
 import ru.practicum.ewm.main.event.EventDto.State;
 import ru.practicum.ewm.main.event.EventDto.UpdateEvent;
 import ru.practicum.ewm.main.event.EventDto.ViewTarget;
+import ru.practicum.ewm.main.location.LocationDto.SavedLocation;
+import ru.practicum.ewm.main.location.LocationRepository;
 
 import java.time.LocalDateTime;
 import java.util.Comparator;
@@ -41,11 +43,14 @@ public class EventController {
     private final EventRepository events;
     private final EventService service;
     private final EventViews eventViews;
+    private final LocationRepository locations;
 
-    public EventController(EventRepository events, EventService service, EventViews eventViews) {
+    public EventController(EventRepository events, EventService service, EventViews eventViews,
+                           LocationRepository locations) {
         this.events = events;
         this.service = service;
         this.eventViews = eventViews;
+        this.locations = locations;
     }
 
     @PostMapping("/users/{userId}/events")
@@ -96,6 +101,7 @@ public class EventController {
             @Size(min = 1, max = 7000) @RequestParam(required = false) String text,
             @RequestParam(required = false) List<Long> categories,
             @RequestParam(required = false) Boolean paid,
+            @Positive @RequestParam(required = false) Long locationId,
             @RequestParam(required = false) @DateTimeFormat(pattern = ApiTime.PATTERN) LocalDateTime rangeStart,
             @RequestParam(required = false) @DateTimeFormat(pattern = ApiTime.PATTERN) LocalDateTime rangeEnd,
             @RequestParam(defaultValue = "false") boolean onlyAvailable,
@@ -105,7 +111,8 @@ public class EventController {
             HttpServletRequest request
     ) {
         checkRange(rangeStart, rangeEnd);
-        var search = new PublicSearch(text, categories, paid, rangeStart, rangeEnd, onlyAvailable, sort, from, size);
+        SavedLocation location = locationId == null ? null : locations.get(locationId);
+        var search = new PublicSearch(text, categories, paid, rangeStart, rangeEnd, onlyAvailable, sort, from, size, location);
         LocalDateTime now = ApiTime.now();
         eventViews.record(request);
         if (sort == Sort.EVENT_DATE) {

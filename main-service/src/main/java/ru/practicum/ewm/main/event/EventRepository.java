@@ -14,6 +14,7 @@ import ru.practicum.ewm.main.event.EventDto.PublicSearch;
 import ru.practicum.ewm.main.event.EventDto.State;
 import ru.practicum.ewm.main.event.EventDto.UpdateEvent;
 import ru.practicum.ewm.main.event.EventDto.ViewTarget;
+import ru.practicum.ewm.main.location.LocationDto.SavedLocation;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -209,6 +210,13 @@ public class EventRepository {
         if (search.onlyAvailable()) {
             sql.append(" AND (e.participant_limit = 0 OR ")
                     .append(CONFIRMED_REQUESTS).append(" < e.participant_limit)");
+        }
+        SavedLocation location = search.location();
+        if (location != null) {
+            sql.append(" AND distance(e.lat, e.lon, :locationLat, :locationLon) <= :locationRadius");
+            params.addValue("locationLat", location.lat())
+                    .addValue("locationLon", location.lon())
+                    .addValue("locationRadius", location.radius());
         }
         return params;
     }
