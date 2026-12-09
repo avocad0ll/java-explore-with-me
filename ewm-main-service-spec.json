@@ -47,6 +47,14 @@
     {
       "description": "API для работы с подборками событий",
       "name": "Admin: Подборки событий"
+    },
+    {
+      "description": "API для добавления географических локаций",
+      "name": "Admin: Локации"
+    },
+    {
+      "description": "Публичный API для получения географических локаций",
+      "name": "Public: Локации"
     }
   ],
   "paths": {
@@ -1169,6 +1177,17 @@
               "format": "int32",
               "default": 10
             }
+          },
+          {
+            "name": "locationId",
+            "in": "query",
+            "description": "Идентификатор локации. В выдачу входят события на расстоянии не больше её радиуса.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            }
           }
         ],
         "responses": {
@@ -1200,6 +1219,16 @@
               }
             },
             "description": "Запрос составлен некорректно"
+          },
+          "404": {
+            "description": "Локация с заданным идентификатором не найдена",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         },
         "summary": "Получение событий с возможностью фильтрации",
@@ -1981,6 +2010,109 @@
         "summary": "Отмена своего запроса на участие в событии",
         "tags": [
           "Private: Запросы на участие"
+        ]
+      }
+    },
+    "/admin/locations": {
+      "post": {
+        "description": "Добавляет именованную область с центром и радиусом для поиска событий.",
+        "operationId": "createLocation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewLocationDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Локация добавлена",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedLocationDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Запрос составлен некорректно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Добавление географической локации",
+        "tags": [
+          "Admin: Локации"
+        ]
+      }
+    },
+    "/locations": {
+      "get": {
+        "description": "Возвращает список локаций в порядке их идентификаторов.",
+        "operationId": "listLocations",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Количество локаций, которые нужно пропустить",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "Количество локаций в наборе",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 1,
+              "default": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Локации найдены",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SavedLocationDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Запрос составлен некорректно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Получение списка географических локаций",
+        "tags": [
+          "Public: Локации"
         ]
       }
     }
@@ -2830,6 +2962,65 @@
           }
         },
         "description": "Пользователь (краткая информация)"
+      },
+      "NewLocationDto": {
+        "required": [
+          "name",
+          "lat",
+          "lon",
+          "radius"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Название локации"
+          },
+          "lat": {
+            "type": "number",
+            "format": "double",
+            "minimum": -90,
+            "maximum": 90,
+            "description": "Широта центра в градусах"
+          },
+          "lon": {
+            "type": "number",
+            "format": "double",
+            "minimum": -180,
+            "maximum": 180,
+            "description": "Долгота центра в градусах"
+          },
+          "radius": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "description": "Радиус в километрах"
+          }
+        }
+      },
+      "SavedLocationDto": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/NewLocationDto"
+          },
+          {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "type": "integer",
+                "format": "int64",
+                "readOnly": true,
+                "description": "Идентификатор локации"
+              }
+            }
+          }
+        ]
       }
     }
   }

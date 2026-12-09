@@ -57,3 +57,26 @@ CREATE TABLE IF NOT EXISTS compilation_events (
 );
 
 CREATE INDEX IF NOT EXISTS compilation_events_event_idx ON compilation_events (event_id);
+
+CREATE TABLE IF NOT EXISTS locations (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    lat DOUBLE PRECISION NOT NULL CHECK (lat BETWEEN -90 AND 90),
+    lon DOUBLE PRECISION NOT NULL CHECK (lon BETWEEN -180 AND 180),
+    radius DOUBLE PRECISION NOT NULL CHECK (radius > 0 AND radius < 'Infinity'::DOUBLE PRECISION)
+);
+
+-- Haversine form of the spherical distance in kilometers.
+CREATE OR REPLACE FUNCTION distance(
+    lat1 DOUBLE PRECISION, lon1 DOUBLE PRECISION,
+    lat2 DOUBLE PRECISION, lon2 DOUBLE PRECISION
+)
+RETURNS DOUBLE PRECISION
+LANGUAGE SQL
+IMMUTABLE STRICT PARALLEL SAFE
+AS '
+    SELECT 2 * asind(sqrt(LEAST(1.0, GREATEST(0.0,
+        power(sind((lat2 - lat1) / 2), 2)
+        + cosd(lat1) * cosd(lat2) * power(sind((lon2 - lon1) / 2), 2)
+    )))) * 60 * 1.8524
+';

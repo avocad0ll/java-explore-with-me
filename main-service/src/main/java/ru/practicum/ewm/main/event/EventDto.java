@@ -12,6 +12,7 @@ import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import ru.practicum.ewm.main.catalog.CatalogDto.Category;
 import ru.practicum.ewm.main.catalog.CatalogDto.UserShort;
+import ru.practicum.ewm.main.location.LocationDto.SavedLocation;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -110,7 +111,7 @@ public final class EventDto {
 
     public record PublicSearch(
             String text, List<Long> categories, Boolean paid, LocalDateTime rangeStart, LocalDateTime rangeEnd,
-            boolean onlyAvailable, Sort sort, int from, int size
+            boolean onlyAvailable, Sort sort, int from, int size, SavedLocation location
     ) {
     }
 }
